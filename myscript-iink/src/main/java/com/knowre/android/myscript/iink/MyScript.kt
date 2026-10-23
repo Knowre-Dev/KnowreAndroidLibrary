@@ -161,17 +161,28 @@ internal class MyScript(
     }
 
     /**
-     * 그려진 스트록을 모두 지운다.
+     * 그려진 스트록을 모두 지우고, 연결된 답칸도 비우도록 [onInterpreted] 로 "" 를 알린다.
      *
-     * [keepRedoUndoStack] 가 false 일 경우, 기본적으로 [Editor] 에 redo, undo stack 을 비우는 함수는 없어서 [contentPart] 자체를 교체한다.
+     * [keepRedoUndoStack] 가 false 면 undo/redo 스택도 비운다. 다른 답칸으로 옮긴 뒤 undo 했을 때
+     * 이전 칸의 필기가 되살아나지 않게 하기 위함이다.
+     *
+     * iink 3.0.2 의 [Editor] 에는 스택을 비우는 API 가 없어 [contentPart] 를 통째로 교체했었다.
+     * part 교체는 무거워서 답칸 탭마다 호출되면 연타 시 수초간 화면이 먹통이 됐다.
+     * iink 4.5 에서 추가된 [Editor.clearUndoRedoStack] 으로 대체한다.
+     * → iink 를 3.0.2 로 되돌리면 컴파일되지 않으므로 이 함수도 함께 되돌려야 한다.
+     *
+     * - [Editor.clear] 자체가 undo 스택에 쌓일 수 있으므로, 스택은 clear 다음에 비운다.
+     * - [Editor.clear] 는 contentChanged 를 일으킨다. [lastInterpretedLaTex] 를 미리 "" 로 맞춰 두어
+     *   그 콜백에서 "" 를 한 번 더 알리거나 빈 내용을 변환 예약하는 중복을 막는다.
+     * - 그래서 비어 있던 패드라도 답칸은 확실히 비워지도록 [onInterpreted] 는 직접 호출한다.
      */
     override fun eraseAll(keepRedoUndoStack: Boolean) {
-        if (keepRedoUndoStack) {
-            editor.clear()
-        } else {
-            contentPart = contentPackage.createPart(MATH_PART_NAME)
-            onInterpreted("")
+        lastInterpretedLaTex = ""
+        editor.clear()
+        if (!keepRedoUndoStack) {
+            editor.clearUndoRedoStack()
         }
+        onInterpreted("")
     }
 
     override fun convert() {

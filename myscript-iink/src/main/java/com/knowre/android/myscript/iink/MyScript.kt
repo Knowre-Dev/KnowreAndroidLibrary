@@ -175,14 +175,33 @@ internal class MyScript(
      * - [Editor.clear] 는 contentChanged 를 일으킨다. [lastInterpretedLaTex] 를 미리 "" 로 맞춰 두어
      *   그 콜백에서 "" 를 한 번 더 알리거나 빈 내용을 변환 예약하는 중복을 막는다.
      * - 그래서 비어 있던 패드라도 답칸은 확실히 비워지도록 [onInterpreted] 는 직접 호출한다.
+     *   [padOnly] 가 true 면 패드만 비우고 답칸은 그대로 둔다.
      */
-    override fun eraseAll(keepRedoUndoStack: Boolean) {
+    override fun eraseAll(keepRedoUndoStack: Boolean, padOnly: Boolean) {
+        /*
+         * 패드만 지울 때, 마지막으로 관찰한 값과 다른 인식 결과가 있으면 삭제를 보류한다.
+         *
+         * contentChanged 는 엔진 작업 스레드에서 불리고, iink 는 isIdle 이 true 가 되기 전에 그 콜백이 끝난다고 보장하지 않는다.
+         * 예) "2" 다음 "x" 를 쓰자마자 키보드 칸으로 이동 → hide(animate = false) 라 다음 프레임에 여기로 온다.
+         *   1. [엔진] x 인식 완료, isIdle = true. 아직 contentChanged 전 (lastInterpretedLaTex = "2")
+         *   2. [Main] 호출부 isIdle 검사 통과 → 이 조건 없이 지우면 lastInterpretedLaTex = "", 스트록 삭제
+         *   3. [엔진] contentChanged → latex() 가 "" 라 "" == "" 로 무시 → 답칸에 "2" 가 남고 x 가 사라진다.
+         * 이 조건이 있으면 2 에서 latex() = "2x" ≠ "2" 라 돌아가고, 3 에서 "2x" 가 답칸에 간다.
+         * 패드는 다음 show 의 eraseAll 이 지운다.
+         *
+         * 값이 같으면 콜백이 최신 결과를 이미 처리한 것이다. Main 에 예약된 onInterpreted 는 값을 들고 있어
+         * 지운 뒤에 실행돼도 답칸에 정상 반영되고, 패드가 닫혀 있어 그 사이 새 필기도 없다.
+         * 아직 인식 중이면 latex() 도 이전 값이라 이 조건을 통과하므로, 그 경우는 호출부의 isIdle 검사가 막는다.
+         */
+        if (padOnly && editor.latex() != lastInterpretedLaTex) return
         lastInterpretedLaTex = ""
         editor.clear()
         if (!keepRedoUndoStack) {
             editor.clearUndoRedoStack()
         }
-        onInterpreted("")
+        if (!padOnly) {
+            onInterpreted("")
+        }
     }
 
     override fun convert() {

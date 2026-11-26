@@ -25,7 +25,7 @@ interface MyScriptApi {
     fun getJiix(): Jiix
     fun undo()
     fun redo()
-    fun eraseAll(keepRedoUndoStack: Boolean = false)
+    fun eraseAll(keepRedoUndoStack: Boolean = false, padOnly: Boolean = false)
     fun convert()
     fun import(jiix: Jiix)
     fun import(json: String)

@@ -195,6 +195,9 @@ internal class MyScript(
          */
         if (padOnly && editor.latex() != lastInterpretedLaTex) return
         lastInterpretedLaTex = ""
+        // 휴지통이나 답칸 탭은 클릭 예약·웹뷰를 거쳐 늦게 도착해, 그 사이 다음 획이 시작돼 있을 수 있다.
+        // iink 는 획이 진행 중이면 clear 에서 예외를 던지므로 먼저 취소한다.
+        editor.pointerCancel(inputController.previousPointerId)
         editor.clear()
         if (!keepRedoUndoStack) {
             editor.clearUndoRedoStack()

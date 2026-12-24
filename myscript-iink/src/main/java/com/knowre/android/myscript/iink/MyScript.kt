@@ -195,6 +195,9 @@ internal class MyScript(
          */
         if (padOnly && editor.latex() != lastInterpretedLaTex) return
         lastInterpretedLaTex = ""
+        // 휴지통이나 답칸 탭은 클릭 예약·웹뷰를 거쳐 늦게 도착해, 그 사이 다음 획이 시작돼 있을 수 있다.
+        // iink 는 획이 진행 중이면 clear 에서 예외를 던지므로 먼저 취소한다.
+        editor.pointerCancel(ALL_POINTERS)
         editor.clear()
         if (!keepRedoUndoStack) {
             editor.clearUndoRedoStack()
@@ -295,5 +298,8 @@ internal class MyScript(
          * (위 괄호들은 양쪽 쌍으로 작성한 후 컨버팅해야 제대로 인식된다.)
          */
         private const val CONVERT_STANDBY_DELAY: Long = 200
+
+        /** [Editor.pointerCancel] 에서 진행 중인 모든 포인터를 뜻하는 값. */
+        private const val ALL_POINTERS = -1
     }
 }
